@@ -6,7 +6,11 @@
 <script src="assets/theme.js"></script>
 <link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&family=Spline+Sans+Mono:wght@400;500;600&family=Wix+Madefor+Display:wght@500;600;700&display=swap" rel="stylesheet">
 <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=block" rel="stylesheet">
-<style>.material-symbols-outlined{display:inline-block;width:1em;height:1em;line-height:1!important;box-sizing:content-box;overflow:hidden;white-space:nowrap;direction:ltr;vertical-align:middle}</style>
+<style>
+.material-symbols-outlined{display:inline-block;width:1em;height:1em;line-height:1!important;box-sizing:content-box;overflow:hidden;white-space:nowrap;direction:ltr;vertical-align:middle}
+@keyframes flash { from { box-shadow: 0 0 0 2px rgba(71,205,137,.65); } to { box-shadow: 0 0 0 2px rgba(71,205,137,0); } }
+.flash { animation: flash 900ms ease-out 1; }
+</style>
 </head>
 <body data-page="valuate" class="bg-light-background dark:bg-dark-background text-light-on-background dark:text-dark-on-background font-body antialiased">
 <div id="topnav"></div>
@@ -87,7 +91,7 @@
           </label>
         </div>
 
-        <button id="btn-run" type="submit" class="mt-2 w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-md bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary font-label text-label-lg hover:opacity-90 transition-opacity duration-state-change disabled:cursor-not-allowed">
+        <button id="btn-run" type="button" class="mt-2 w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-md bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary font-label text-label-lg hover:opacity-90 transition-opacity duration-state-change disabled:cursor-not-allowed">
           <span class="material-symbols-outlined text-headline-md" id="btn-icon">play_arrow</span>
           <span id="btn-label">Run valuation</span>
         </button>
@@ -95,7 +99,7 @@
         <div id="form-error" class="hidden rounded-md bg-light-error-container/40 dark:bg-dark-error/15 border border-light-error/30 dark:border-dark-error/30 px-3 py-2">
           <span id="form-error-text" class="font-mono text-mono-sm text-light-error dark:text-dark-error"></span>
         </div>
-        <div id="run-status" class="font-mono text-mono-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">Idle — submit the form to value an instrument.</div>
+        <div id="run-status" class="font-mono text-mono-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">Connecting to the engine…</div>
       </form>
     </section>
 
@@ -158,101 +162,101 @@
 <script src="assets/api.js"></script>
 <script src="assets/nav.js"></script>
 <script>
-const row = (label, value, cls = '') => `
-  <div class="flex items-center justify-between py-1.5 border-b border-light-outline-variant/50 dark:border-dark-outline-variant/50 last:border-b-0">
-    <span class="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">${label}</span>
-    <span class="font-mono text-mono-md tabular-nums text-light-on-surface dark:text-dark-on-surface ${cls}">${value}</span>
-  </div>`;
+(function () {
+  const $ = (id) => document.getElementById(id);
+  const form = $('valuation-form');
+  const btn = $('btn-run');
+  const btnLabel = $('btn-label');
+  const btnIcon = $('btn-icon');
+  const formError = $('form-error');
+  const formErrorText = $('form-error-text');
+  const runStatus = $('run-status');
+  let busy = false;
+  let boot = {};
 
-function payload() {
-  return {
-    instrument_id: document.getElementById('inp-id').value,
-    coupon: document.getElementById('inp-coupon').value,
-    maturity: document.getElementById('inp-maturity').value,
-    rating: document.getElementById('inp-rating').value,
-    sector: document.getElementById('inp-sector').value,
-    size: document.getElementById('inp-size').value,
-    frequency: document.getElementById('inp-frequency').value,
-    day_count: document.getElementById('inp-daycount').value,
-  };
-}
+  const row = (label, value, cls = '') => `
+    <div class="flex items-center justify-between py-1.5 border-b border-light-outline-variant/50 dark:border-dark-outline-variant/50 last:border-b-0">
+      <span class="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">${label}</span>
+      <span class="font-mono text-mono-md tabular-nums text-light-on-surface dark:text-dark-on-surface ${cls}">${value}</span>
+    </div>`;
 
-function render(r) {
-  document.getElementById('out-meta').textContent = `${r.instrument_id} · ${r.rating} · ${r.sector} · ${fmt(r.tenor, 1)}y`;
-  document.getElementById('out-clean').textContent = fmt(r.clean, 2);
-  document.getElementById('out-ytm').textContent = 'Implied YTM: ' + (r.ytm * 100).toFixed(2) + '%';
-  const [lo, hi] = r.intervals['0.90'];
-  document.getElementById('out-pi').textContent = `[${fmt(lo, 2)}, ${fmt(hi, 2)}]`;
-  document.getElementById('out-width').textContent = `Width: ${fmt(hi - lo, 2)} pts (conformal)`;
-  document.getElementById('out-spread').textContent = fmt(r.spread * 1e4, 0) + ' bp';
-  document.getElementById('out-bucket').textContent = r.fallback_bucket
-    ? 'ladder fallback (no own curve)'
-    : r.bucket_quotes + ' liquid quotes in bucket';
+  function payload() {
+    return {
+      instrument_id: $('inp-id').value,
+      coupon: $('inp-coupon').value,
+      maturity: $('inp-maturity').value,
+      rating: $('inp-rating').value,
+      sector: $('inp-sector').value,
+      size: $('inp-size').value,
+      frequency: $('inp-frequency').value,
+      day_count: $('inp-daycount').value,
+    };
+  }
 
-  const badge = document.getElementById('out-status');
-  const wide = (hi - lo) > 0.75;
-  badge.textContent = r.fallback_bucket ? 'Fallback bucket' : (wide ? 'Elevated width' : 'Calibrated');
-  badge.className = 'inline-flex items-center px-2.5 py-0.5 rounded-sm border font-label text-label-sm ' + (
-    r.fallback_bucket
-      ? 'bg-light-error-container/40 dark:bg-dark-error/15 text-light-error dark:text-dark-error border-light-error/30 dark:border-dark-error/30'
-      : wide
-        ? 'bg-light-secondary-container/20 dark:bg-dark-secondary/15 text-dark-secondary border-dark-secondary/30'
-        : 'bg-light-primary-container/40 dark:bg-dark-primary/15 text-light-primary dark:text-dark-primary border-light-primary/30 dark:border-dark-primary/30');
+  function render(r) {
+    $('out-meta').textContent = `${r.instrument_id} · ${r.rating} · ${r.sector} · ${fmt(r.tenor, 1)}y`;
+    $('out-clean').textContent = fmt(r.clean, 2);
+    $('out-ytm').textContent = 'Implied YTM: ' + (r.ytm * 100).toFixed(2) + '%';
+    const [lo, hi] = r.intervals['0.90'];
+    $('out-pi').textContent = `[${fmt(lo, 2)}, ${fmt(hi, 2)}]`;
+    $('out-width').textContent = `Width: ${fmt(hi - lo, 2)} pts (conformal)`;
+    $('out-spread').textContent = fmt(r.spread * 1e4, 0) + ' bp';
+    $('out-bucket').textContent = r.fallback_bucket
+      ? 'ladder fallback (no own curve)'
+      : r.bucket_quotes + ' liquid quotes in bucket';
 
-  const width = Math.min(100, ((hi - lo) / 6) * 100);
-  const bar = document.getElementById('gauge-bar');
-  bar.style.width = width + '%';
-  bar.style.left = (50 - width / 2) + '%';
+    const badge = $('out-status');
+    const wide = (hi - lo) > 0.75;
+    badge.textContent = r.fallback_bucket ? 'Fallback bucket' : (wide ? 'Elevated width' : 'Calibrated');
+    badge.className = 'inline-flex items-center px-2.5 py-0.5 rounded-sm border font-label text-label-sm ' + (
+      r.fallback_bucket
+        ? 'bg-light-error-container/40 dark:bg-dark-error/15 text-light-error dark:text-dark-error border-light-error/30 dark:border-dark-error/30'
+        : wide
+          ? 'bg-light-secondary-container/20 dark:bg-dark-secondary/15 text-dark-secondary border-dark-secondary/30'
+          : 'bg-light-primary-container/40 dark:bg-dark-primary/15 text-light-primary dark:text-dark-primary border-light-primary/30 dark:border-dark-primary/30');
 
-  document.getElementById('out-intervals').innerHTML =
-    Object.entries(r.intervals).map(([lvl, b]) =>
-      row((Number(lvl) * 100).toFixed(0) + '% interval', `[${fmt(b[0], 2)}, ${fmt(b[1], 2)}]`)).join('')
-    + row('Accrued interest', fmt(r.accrued, 3) + ' pts')
-    + row('Dirty price', fmt(r.dirty, 3));
+    const width = Math.min(100, ((hi - lo) / 6) * 100);
+    $('gauge-bar').style.width = width + '%';
+    $('gauge-bar').style.left = (50 - width / 2) + '%';
 
-  document.getElementById('out-liquidity').innerHTML =
-    row('Rating bucket depth', r.bucket_quotes + ' quotes')
-    + row('Residual scale', fmt(r.scale, 3))
-    + row('Bucket bias adj.', fmt(r.bias, 4) + ' pts')
-    + row('Tenor', fmt(r.tenor, 2) + ' y')
-    + row('Issue size', fmt(r.size, 0) + ' MM');
-}
+    $('out-intervals').innerHTML =
+      Object.entries(r.intervals).map(([lvl, b]) =>
+        row((Number(lvl) * 100).toFixed(0) + '% interval', `[${fmt(b[0], 2)}, ${fmt(b[1], 2)}]`)).join('')
+      + row('Accrued interest', fmt(r.accrued, 3) + ' pts')
+      + row('Dirty price', fmt(r.dirty, 3));
 
-(async function () {
-  const form = document.getElementById('valuation-form');
-  const btn = document.getElementById('btn-run');
-  const btnLabel = document.getElementById('btn-label');
-  const btnIcon = document.getElementById('btn-icon');
-  const formError = document.getElementById('form-error');
-  const formErrorText = document.getElementById('form-error-text');
-  const runStatus = document.getElementById('run-status');
+    $('out-liquidity').innerHTML =
+      row('Rating bucket depth', r.bucket_quotes + ' quotes')
+      + row('Residual scale', fmt(r.scale, 3))
+      + row('Bucket bias adj.', fmt(r.bias, 4) + ' pts')
+      + row('Tenor', fmt(r.tenor, 2) + ' y')
+      + row('Issue size', fmt(r.size, 0) + ' MM');
+  }
 
-  const setBusy = (busy) => {
-    btn.disabled = busy;
-    btn.classList.toggle('opacity-60', busy);
-    btnLabel.textContent = busy ? 'Running…' : 'Run valuation';
-    btnIcon.textContent = busy ? 'hourglass_top' : 'play_arrow';
-  };
+  function setBusy(on) {
+    busy = on;
+    btn.disabled = on;
+    btn.classList.toggle('opacity-60', on);
+    btnLabel.textContent = on ? 'Running…' : 'Run valuation';
+    btnIcon.textContent = on ? 'hourglass_top' : 'play_arrow';
+  }
 
-  form.addEventListener('submit', async (e) => {
-    e.preventDefault();
+  function fail(msg) {
+    formError.classList.remove('hidden');
+    formErrorText.textContent = msg;
+  }
+
+  async function run(reason) {
+    if (busy) return;
     formError.classList.add('hidden');
-    document.getElementById('error-banner').classList.add('hidden');
+    $('error-banner').classList.add('hidden');
 
     const body = payload();
-    if (!body.maturity) {
-      formError.classList.remove('hidden');
-      formErrorText.textContent = 'Maturity is required.';
-      return;
-    }
-    if (body.coupon === '' || Number(body.coupon) < 0) {
-      formError.classList.remove('hidden');
-      formErrorText.textContent = 'Coupon must be a non-negative number.';
-      return;
-    }
+    if (!body.maturity) return fail('Maturity is required.');
+    if (body.coupon === '' || Number(body.coupon) < 0) return fail('Coupon must be a non-negative number.');
 
     setBusy(true);
-    runStatus.textContent = 'Pricing ' + body.instrument_id + ' …';
+    runStatus.textContent = (reason === 'load' ? 'Initial valuation of ' : 'Pricing ') + body.instrument_id + ' …';
     try {
       const result = await apiPost('/api/valuate', body);
       render(result);
@@ -260,37 +264,61 @@ function render(r) {
         'Valued ' + result.instrument_id + ' at ' + result.timestamp + ' UTC — clean ' +
         fmt(result.clean, 3) + ', 90% PI [' + fmt(result.intervals['0.90'][0], 2) + ', ' +
         fmt(result.intervals['0.90'][1], 2) + '].';
-      document.getElementById('result-card').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+      const card = $('result-card');
+      card.classList.remove('flash');
+      void card.offsetWidth;
+      card.classList.add('flash');
     } catch (err) {
-      formError.classList.remove('hidden');
-      formErrorText.textContent = 'Valuation rejected: ' + err.message;
+      fail('Valuation rejected: ' + err.message);
       runStatus.textContent = 'No result — the engine rejected these terms.';
     } finally {
       setBusy(false);
     }
-  });
-
-  try {
-    const book = await apiGet('/api/book');
-    document.getElementById('presets').innerHTML = book.rows.slice(0, 3).map((r, i) => `
-      <button type="button" data-idx="${i}" class="preset px-3 py-1.5 rounded-md bg-light-surface-container-high dark:bg-dark-surface-container-high border border-light-outline-variant dark:border-dark-outline-variant font-mono text-mono-sm text-light-on-surface dark:text-dark-on-surface hover:border-light-primary dark:hover:border-dark-primary">
-        ${r.instrument_id} ${r.rating}
-      </button>`).join('');
-    document.querySelectorAll('.preset').forEach(btn => {
-      btn.addEventListener('click', () => {
-        const r = book.rows[Number(btn.dataset.idx)];
-        document.getElementById('inp-id').value = r.instrument_id;
-        document.getElementById('inp-rating').value = r.rating;
-        document.getElementById('inp-sector').value = r.sector;
-        document.getElementById('inp-size').value = Math.round(r.size);
-        form.requestSubmit();
-      });
-    });
-    form.requestSubmit();
-  } catch (err) {
-    document.getElementById('error-banner').classList.remove('hidden');
-    document.getElementById('error-text').textContent = err.message;
   }
+
+  // The button drives the run directly; it is not a form submit, so a stray
+  // submit handler or a missing form association cannot swallow the click.
+  btn.addEventListener('click', () => run('click'));
+  form.addEventListener('submit', (e) => { e.preventDefault(); run('submit'); });
+
+  window.addEventListener('error', (e) => fail('Page script error: ' + e.message));
+
+  (async function init() {
+    try {
+      const health = await apiGet('/api/health');
+      const summary = await apiGet('/api/summary');
+      boot = summary;
+      runStatus.textContent =
+        'Engine ' + health.status + ' · valuation date ' + summary.as_of + ' · ' +
+        summary.n_book + ' instruments loaded.';
+      $('error-banner').classList.add('hidden');
+    } catch (err) {
+      $('error-banner').classList.remove('hidden');
+      $('error-text').textContent = 'API unreachable: ' + err.message;
+      runStatus.textContent = 'Engine unreachable — is the server running on port 8000?';
+      return;
+    }
+
+    try {
+      const book = await apiGet('/api/book');
+      $('presets').innerHTML = book.rows.slice(0, 3).map((r, i) => `
+        <button type="button" data-idx="${i}" class="preset px-3 py-1.5 rounded-md bg-light-surface-container-high dark:bg-dark-surface-container-high border border-light-outline-variant dark:border-dark-outline-variant font-mono text-mono-sm text-light-on-surface dark:text-dark-on-surface hover:border-light-primary dark:hover:border-dark-primary">
+          ${r.instrument_id} ${r.rating}
+        </button>`).join('');
+      document.querySelectorAll('.preset').forEach((preset) => {
+        preset.addEventListener('click', () => {
+          const r = book.rows[Number(preset.dataset.idx)];
+          $('inp-id').value = r.instrument_id;
+          $('inp-rating').value = r.rating;
+          $('inp-sector').value = r.sector;
+          $('inp-size').value = Math.round(r.size);
+          run('preset');
+        });
+      });
+    } catch (err) {
+      /* presets are a convenience; the form still works without them */
+    }
+  })();
 })();
 </script>
 </body></html>
