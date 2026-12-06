@@ -137,6 +137,7 @@ def value_market(govt_quotes, corp_quotes, book, seed: int = 0,
         "priced": priced,
         "centre": centre,
         "bias": bias,
+        "global_bias": global_bias,
         "theta": theta,
         "intervals": intervals,
         "scale": book_scale,
@@ -213,3 +214,40 @@ def price_portfolio(request: dict) -> dict:
         payload["metrics"]["buckets_fitted"] = len(result["surface"].curves)
         payload["metrics"]["min_quotes_per_fitted_bucket"] = MIN_QUOTES_PER_BUCKET
     return payload
+
+
+def value_instrument(bond, fitted: dict, levels=CONFIDENCE_LEVELS) -> dict:
+    """Price one instrument on an already-fitted market.
+
+    This is what a UI calls per request: the curve, credit surface and conformal
+    calibrator are fitted once, and a single bond is then priced in microseconds.
+    """
+    priced = engine.price_book([bond], fitted["curve"], fitted["surface"])
+    bias = fitted["bias"].get(bond.rating, fitted["global_bias"])
+    centre = float(priced["clean"][0]) - bias
+    features = _features(bond, fitted["surface"])
+    scale = float(predict_scale(features, fitted["theta"])[0])
+
+    intervals = {}
+    for level in levels:
+        q = fitted["calibrator"].quantile(bond.rating, level)
+        half = q * scale
+        intervals[f"{level:.2f}"] = [centre - half, centre + half]
+
+    return {
+        "instrument_id": bond.instrument_id,
+        "clean": centre,
+        "dirty": float(priced["dirty"][0]) - bias,
+        "accrued": float(priced["accrued"][0]),
+        "ytm": engine.ytm_from_clean(centre, bond),
+        "spread": float(priced["spread"][0]),
+        "tenor": cv.tenor_years(bond.as_of, bond.maturity),
+        "scale": scale,
+        "bias": bias,
+        "rating": bond.rating,
+        "sector": bond.sector,
+        "size": bond.size,
+        "bucket_quotes": fitted["surface"].quote_count(bond.rating),
+        "fallback_bucket": fitted["surface"].is_fallback_bucket(bond.rating),
+        "intervals": intervals,
+    }

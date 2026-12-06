@@ -24,7 +24,26 @@ end to end (typical: ~25 s including dependency sync).
 make test                         # full suite: unit, invariant, generalization, edge, perf
 make bench                        # 5-market accuracy benchmark + 5,000-bond latency
 docker build -t illiquid-valuation . && docker run --rm illiquid-valuation
+make ui                           # local valuation desk at http://127.0.0.1:8000
 ```
+
+### Local UI
+
+`make ui` fits the market once at start-up and serves a four-page desk over the same
+engine (`python -m illiquid.ui`). It is stdlib HTTP only — no web framework, no extra
+dependency, and it never recomputes a fit per request.
+
+| page | what it reads |
+|---|---|
+| `index.html` | book-level accuracy, per-rating coverage, interval calibration |
+| `valuate.html` | `POST /api/valuate` — one instrument, three prediction intervals |
+| `performance.html` | out-of-sample error distribution and coverage vs. nominal |
+| `audit.html` | fitted model configuration, `docs/ai-audit.md`, run log |
+
+Endpoints: `GET /api/summary`, `GET /api/book`, `GET /api/audit`, `GET /api/health`,
+`POST /api/valuate` (`{instrument_id, coupon, maturity, rating, sector, size,
+frequency, day_count}`). Interface pages use the Tailwind Play CDN, so the browser
+needs network access for styling; the numbers always come from the local engine.
 
 ## Input contract
 
@@ -92,6 +111,8 @@ src/illiquid/
   evaluate.py      scoring against reference prices (only truth reader)
   pipeline.py      orchestration + price_portfolio() for a future UI
   cli.py           run / bench
+  ui.py            local desk: static pages + JSON API (stdlib only)
+ui/                      four-page desk (Overview, Valuate, Performance, Audit)
 scripts/make_sample.py   seeded market simulator (independent implementation)
 tests/                   invariant, generalization, edge-case and perf suites
 ```

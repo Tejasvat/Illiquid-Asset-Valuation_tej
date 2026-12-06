@@ -1,0 +1,252 @@
+<!DOCTYPE html><html lang="en" class="dark"><head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Asset Valuation — Veritas FI</title>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script src="assets/theme.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&family=Spline+Sans+Mono:wght@400;500;600&family=Wix+Madefor+Display:wght@500;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=block" rel="stylesheet">
+<style>.material-symbols-outlined{display:inline-block;width:1em;height:1em;line-height:1!important;box-sizing:content-box;overflow:hidden;white-space:nowrap;direction:ltr;vertical-align:middle}</style>
+</head>
+<body data-page="valuate" class="bg-light-background dark:bg-dark-background text-light-on-background dark:text-dark-on-background font-body antialiased">
+<div id="topnav"></div>
+
+<main class="flex-1 p-6 flex flex-col gap-6 max-w-7xl w-full mx-auto">
+  <div class="flex flex-wrap items-center justify-between gap-4">
+    <div>
+      <h1 class="font-headline text-headline-lg text-light-on-surface dark:text-dark-on-surface">Asset Valuation Workbench</h1>
+      <p class="font-body text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant">Submit instrument terms to the local engine for a point estimate and conformal prediction intervals.</p>
+    </div>
+    <div class="flex flex-wrap items-center gap-2">
+      <span class="font-label text-label-sm uppercase text-light-on-surface-variant dark:text-dark-on-surface-variant">Book presets:</span>
+      <div id="presets" class="flex flex-wrap gap-2"></div>
+    </div>
+  </div>
+
+  <div id="error-banner" class="hidden rounded-md bg-light-error-container/40 dark:bg-dark-error/15 border border-light-error/30 dark:border-dark-error/30 px-4 py-2.5">
+    <span id="error-text" class="font-mono text-mono-sm text-light-error dark:text-dark-error"></span>
+  </div>
+
+  <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+    <section class="lg:col-span-5 rounded bg-light-surface-container-low dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant p-5 flex flex-col gap-4">
+      <div class="flex items-center justify-between border-b border-light-outline-variant dark:border-dark-outline-variant pb-3">
+        <h2 class="font-headline text-headline-md text-light-on-surface dark:text-dark-on-surface">Instrument Terms</h2>
+        <span class="font-mono text-mono-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">POST /api/valuate</span>
+      </div>
+
+      <form id="valuation-form" class="flex flex-col gap-4">
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <label class="flex flex-col gap-1">
+            <span class="font-label text-label-sm uppercase text-light-on-surface-variant dark:text-dark-on-surface-variant">Instrument ID</span>
+            <input id="inp-id" type="text" value="MANUAL-001" class="rounded-md bg-light-surface-container-lowest dark:bg-dark-surface-container-lowest border border-light-outline-variant dark:border-dark-outline-variant px-3 py-1.5 font-mono text-mono-md text-light-on-surface dark:text-dark-on-surface">
+          </label>
+          <label class="flex flex-col gap-1">
+            <span class="font-label text-label-sm uppercase text-light-on-surface-variant dark:text-dark-on-surface-variant">Credit Rating</span>
+            <select id="inp-rating" class="rounded-md bg-light-surface-container-lowest dark:bg-dark-surface-container-lowest border border-light-outline-variant dark:border-dark-outline-variant px-3 py-1.5 font-mono text-mono-md text-light-on-surface dark:text-dark-on-surface">
+              <option>AAA</option><option>AA</option><option>A</option>
+              <option selected>BBB</option><option>BB</option><option>B</option><option>CCC</option>
+            </select>
+          </label>
+        </div>
+
+        <div class="grid grid-cols-3 gap-3">
+          <label class="flex flex-col gap-1">
+            <span class="font-label text-label-sm uppercase text-light-on-surface-variant dark:text-dark-on-surface-variant">Coupon %</span>
+            <input id="inp-coupon" type="number" step="0.001" value="5.125" class="rounded-md bg-light-surface-container-lowest dark:bg-dark-surface-container-lowest border border-light-outline-variant dark:border-dark-outline-variant px-3 py-1.5 font-mono text-mono-md tabular-nums text-light-on-surface dark:text-dark-on-surface">
+          </label>
+          <label class="flex flex-col gap-1">
+            <span class="font-label text-label-sm uppercase text-light-on-surface-variant dark:text-dark-on-surface-variant">Maturity</span>
+            <input id="inp-maturity" type="date" value="2031-06-15" class="rounded-md bg-light-surface-container-lowest dark:bg-dark-surface-container-lowest border border-light-outline-variant dark:border-dark-outline-variant px-2.5 py-1.5 font-mono text-mono-sm text-light-on-surface dark:text-dark-on-surface">
+          </label>
+          <label class="flex flex-col gap-1">
+            <span class="font-label text-label-sm uppercase text-light-on-surface-variant dark:text-dark-on-surface-variant">Size (MM)</span>
+            <input id="inp-size" type="number" step="1" value="500" class="rounded-md bg-light-surface-container-lowest dark:bg-dark-surface-container-lowest border border-light-outline-variant dark:border-dark-outline-variant px-3 py-1.5 font-mono text-mono-md tabular-nums text-light-on-surface dark:text-dark-on-surface">
+          </label>
+        </div>
+
+        <div class="grid grid-cols-3 gap-3">
+          <label class="flex flex-col gap-1">
+            <span class="font-label text-label-sm uppercase text-light-on-surface-variant dark:text-dark-on-surface-variant">Sector</span>
+            <select id="inp-sector" class="rounded-md bg-light-surface-container-lowest dark:bg-dark-surface-container-lowest border border-light-outline-variant dark:border-dark-outline-variant px-2.5 py-1.5 font-body text-body-sm text-light-on-surface dark:text-dark-on-surface">
+              <option>Financials</option><option selected>Industrials</option><option>Energy</option>
+              <option>Utilities</option><option>Technology</option><option>Consumer</option>
+            </select>
+          </label>
+          <label class="flex flex-col gap-1">
+            <span class="font-label text-label-sm uppercase text-light-on-surface-variant dark:text-dark-on-surface-variant">Freq</span>
+            <select id="inp-frequency" class="rounded-md bg-light-surface-container-lowest dark:bg-dark-surface-container-lowest border border-light-outline-variant dark:border-dark-outline-variant px-2.5 py-1.5 font-mono text-mono-md text-light-on-surface dark:text-dark-on-surface">
+              <option value="0">Zero</option><option value="1">Annual</option>
+              <option value="2" selected>Semi</option><option value="4">Quarterly</option>
+            </select>
+          </label>
+          <label class="flex flex-col gap-1">
+            <span class="font-label text-label-sm uppercase text-light-on-surface-variant dark:text-dark-on-surface-variant">Day Count</span>
+            <select id="inp-daycount" class="rounded-md bg-light-surface-container-lowest dark:bg-dark-surface-container-lowest border border-light-outline-variant dark:border-dark-outline-variant px-2.5 py-1.5 font-mono text-mono-sm text-light-on-surface dark:text-dark-on-surface">
+              <option selected>30/360</option><option>ACT/365F</option><option>ACT/ACT</option>
+            </select>
+          </label>
+        </div>
+
+        <button type="submit" class="mt-2 w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-md bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary font-label text-label-lg hover:opacity-90 transition-opacity duration-state-change">
+          <span class="material-symbols-outlined text-headline-md">play_arrow</span>
+          <span>Run valuation</span>
+        </button>
+      </form>
+    </section>
+
+    <div class="lg:col-span-7 flex flex-col gap-6">
+      <section class="rounded bg-light-surface-container-low dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant p-5 flex flex-col gap-4">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <span id="out-meta" class="font-mono text-mono-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">no valuation yet</span>
+            <h2 class="font-headline text-headline-md text-light-on-surface dark:text-dark-on-surface">Estimated Fair Value &amp; 90% Prediction Interval</h2>
+          </div>
+          <span id="out-status" class="inline-flex items-center px-2.5 py-0.5 rounded-sm border font-label text-label-sm bg-light-primary-container/40 dark:bg-dark-primary/15 text-light-primary dark:text-dark-primary border-light-primary/30 dark:border-dark-primary/30">Idle</span>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 pt-2">
+          <div class="p-3.5 rounded-md bg-light-surface-container dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant">
+            <span class="font-label text-label-sm uppercase text-light-on-surface-variant dark:text-dark-on-surface-variant block">Fair Value (Clean)</span>
+            <span id="out-clean" class="font-headline text-display-lg tabular-nums text-light-primary dark:text-dark-primary">—</span>
+            <span id="out-ytm" class="font-mono text-mono-sm text-light-on-surface-variant dark:text-dark-on-surface-variant block">Implied YTM: —</span>
+          </div>
+          <div class="p-3.5 rounded-md bg-light-surface-container dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant">
+            <span class="font-label text-label-sm uppercase text-light-on-surface-variant dark:text-dark-on-surface-variant block whitespace-nowrap">90% PI Bounds</span>
+            <span id="out-pi" class="font-headline text-headline-lg tabular-nums text-dark-secondary">—</span>
+            <span id="out-width" class="font-mono text-mono-sm text-light-on-surface-variant dark:text-dark-on-surface-variant block">Width: —</span>
+          </div>
+          <div class="p-3.5 rounded-md bg-light-surface-container dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant">
+            <span class="font-label text-label-sm uppercase text-light-on-surface-variant dark:text-dark-on-surface-variant block">Model Spread</span>
+            <span id="out-spread" class="font-headline text-headline-lg tabular-nums text-light-on-surface dark:text-dark-on-surface">—</span>
+            <span id="out-bucket" class="font-mono text-mono-sm text-light-on-surface-variant dark:text-dark-on-surface-variant block">—</span>
+          </div>
+        </div>
+
+        <div class="pt-2">
+          <div class="flex items-center justify-between mb-1.5">
+            <span class="font-label text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">Prediction Interval Span (Clean Price)</span>
+            <span class="font-mono text-mono-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">Not a confidence interval — bounds a future observation</span>
+          </div>
+          <div class="w-full h-10 rounded-md bg-light-surface-container-lowest dark:bg-dark-surface-container-lowest border border-light-outline-variant dark:border-dark-outline-variant relative flex items-center px-4">
+            <div class="w-full h-1.5 bg-light-surface-container-highest dark:bg-dark-surface-container-highest rounded-full relative">
+              <div id="gauge-bar" class="absolute h-full bg-amber-warning/60 rounded-full" style="left:45%;width:10%"></div>
+              <div id="gauge-point" class="absolute w-3 h-3 rounded-full bg-emerald-accent border-2 border-dark-background -top-[3px]" style="left:50%"></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+        <section class="rounded bg-light-surface-container-low dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant p-5 flex flex-col gap-3">
+          <h3 class="font-headline text-headline-md text-light-on-surface dark:text-dark-on-surface">Intervals &amp; Adjustment</h3>
+          <div id="out-intervals" class="flex flex-col gap-2.5"></div>
+        </section>
+        <section class="rounded bg-light-surface-container-low dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant p-5 flex flex-col gap-3">
+          <h3 class="font-headline text-headline-md text-light-on-surface dark:text-dark-on-surface">Liquidity &amp; Uncertainty</h3>
+          <div id="out-liquidity" class="flex flex-col gap-2.5"></div>
+        </section>
+      </div>
+    </div>
+  </div>
+</main>
+
+<script src="assets/api.js"></script>
+<script src="assets/nav.js"></script>
+<script>
+const row = (label, value, cls = '') => `
+  <div class="flex items-center justify-between py-1.5 border-b border-light-outline-variant/50 dark:border-dark-outline-variant/50 last:border-b-0">
+    <span class="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">${label}</span>
+    <span class="font-mono text-mono-md tabular-nums text-light-on-surface dark:text-dark-on-surface ${cls}">${value}</span>
+  </div>`;
+
+function payload() {
+  return {
+    instrument_id: document.getElementById('inp-id').value,
+    coupon: document.getElementById('inp-coupon').value,
+    maturity: document.getElementById('inp-maturity').value,
+    rating: document.getElementById('inp-rating').value,
+    sector: document.getElementById('inp-sector').value,
+    size: document.getElementById('inp-size').value,
+    frequency: document.getElementById('inp-frequency').value,
+    day_count: document.getElementById('inp-daycount').value,
+  };
+}
+
+function render(r) {
+  document.getElementById('out-meta').textContent = `${r.instrument_id} · ${r.rating} · ${r.sector} · ${fmt(r.tenor, 1)}y`;
+  document.getElementById('out-clean').textContent = fmt(r.clean, 2);
+  document.getElementById('out-ytm').textContent = 'Implied YTM: ' + (r.ytm * 100).toFixed(2) + '%';
+  const [lo, hi] = r.intervals['0.90'];
+  document.getElementById('out-pi').textContent = `[${fmt(lo, 2)}, ${fmt(hi, 2)}]`;
+  document.getElementById('out-width').textContent = `Width: ${fmt(hi - lo, 2)} pts (conformal)`;
+  document.getElementById('out-spread').textContent = fmt(r.spread * 1e4, 0) + ' bp';
+  document.getElementById('out-bucket').textContent = r.fallback_bucket
+    ? 'ladder fallback (no own curve)'
+    : r.bucket_quotes + ' liquid quotes in bucket';
+
+  const badge = document.getElementById('out-status');
+  const wide = (hi - lo) > 0.75;
+  badge.textContent = r.fallback_bucket ? 'Fallback bucket' : (wide ? 'Elevated width' : 'Calibrated');
+  badge.className = 'inline-flex items-center px-2.5 py-0.5 rounded-sm border font-label text-label-sm ' + (
+    r.fallback_bucket
+      ? 'bg-light-error-container/40 dark:bg-dark-error/15 text-light-error dark:text-dark-error border-light-error/30 dark:border-dark-error/30'
+      : wide
+        ? 'bg-light-secondary-container/20 dark:bg-dark-secondary/15 text-dark-secondary border-dark-secondary/30'
+        : 'bg-light-primary-container/40 dark:bg-dark-primary/15 text-light-primary dark:text-dark-primary border-light-primary/30 dark:border-dark-primary/30');
+
+  const width = Math.min(100, ((hi - lo) / 6) * 100);
+  const bar = document.getElementById('gauge-bar');
+  bar.style.width = width + '%';
+  bar.style.left = (50 - width / 2) + '%';
+
+  document.getElementById('out-intervals').innerHTML =
+    Object.entries(r.intervals).map(([lvl, b]) =>
+      row((Number(lvl) * 100).toFixed(0) + '% interval', `[${fmt(b[0], 2)}, ${fmt(b[1], 2)}]`)).join('')
+    + row('Accrued interest', fmt(r.accrued, 3) + ' pts')
+    + row('Dirty price', fmt(r.dirty, 3));
+
+  document.getElementById('out-liquidity').innerHTML =
+    row('Rating bucket depth', r.bucket_quotes + ' quotes')
+    + row('Residual scale', fmt(r.scale, 3))
+    + row('Bucket bias adj.', fmt(r.bias, 4) + ' pts')
+    + row('Tenor', fmt(r.tenor, 2) + ' y')
+    + row('Issue size', fmt(r.size, 0) + ' MM');
+}
+
+(async function () {
+  const form = document.getElementById('valuation-form');
+  form.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    try {
+      document.getElementById('error-banner').classList.add('hidden');
+      render(await apiPost('/api/valuate', payload()));
+    } catch (err) {
+      document.getElementById('error-banner').classList.remove('hidden');
+      document.getElementById('error-text').textContent = err.message;
+    }
+  });
+
+  try {
+    const book = await apiGet('/api/book');
+    document.getElementById('presets').innerHTML = book.rows.slice(0, 3).map((r, i) => `
+      <button type="button" data-idx="${i}" class="preset px-3 py-1.5 rounded-md bg-light-surface-container-high dark:bg-dark-surface-container-high border border-light-outline-variant dark:border-dark-outline-variant font-mono text-mono-sm text-light-on-surface dark:text-dark-on-surface hover:border-light-primary dark:hover:border-dark-primary">
+        ${r.instrument_id} ${r.rating}
+      </button>`).join('');
+    document.querySelectorAll('.preset').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const r = book.rows[Number(btn.dataset.idx)];
+        document.getElementById('inp-id').value = r.instrument_id;
+        document.getElementById('inp-rating').value = r.rating;
+        document.getElementById('inp-sector').value = r.sector;
+        document.getElementById('inp-size').value = Math.round(r.size);
+        form.requestSubmit();
+      });
+    });
+    form.requestSubmit();
+  } catch (err) {
+    document.getElementById('error-banner').classList.remove('hidden');
+    document.getElementById('error-text').textContent = err.message;
+  }
+})();
+</script>
+</body></html>

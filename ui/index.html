@@ -1,0 +1,185 @@
+<!DOCTYPE html><html lang="en" class="dark"><head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Overview — Veritas FI</title>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script src="assets/theme.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&family=Spline+Sans+Mono:wght@400;500;600&family=Wix+Madefor+Display:wght@500;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=block" rel="stylesheet">
+<style>.material-symbols-outlined{display:inline-block;width:1em;height:1em;line-height:1!important;box-sizing:content-box;overflow:hidden;white-space:nowrap;direction:ltr;vertical-align:middle}</style>
+</head>
+<body data-page="overview" class="bg-light-background dark:bg-dark-background text-light-on-background dark:text-dark-on-background font-body antialiased">
+<div id="topnav"></div>
+
+<main class="flex-1 p-6 flex flex-col gap-6 max-w-7xl w-full mx-auto">
+  <div class="flex flex-wrap items-end justify-between gap-4">
+    <div>
+      <h1 class="font-headline text-headline-lg text-light-on-surface dark:text-dark-on-surface">Valuation Desk Overview</h1>
+      <p class="font-body text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant">
+        Live output of the conformal valuation engine &middot; valuation date <span id="asof" class="font-mono text-mono-sm">—</span>
+      </p>
+    </div>
+    <a href="valuate.html" class="inline-flex items-center gap-2 px-4 py-2 rounded-md bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary font-label text-label-lg">
+      <span class="material-symbols-outlined text-headline-md">play_arrow</span> Analyse an asset
+    </a>
+  </div>
+
+  <div id="error-banner" class="hidden rounded-md bg-light-error-container/40 dark:bg-dark-error/15 border border-light-error/30 dark:border-dark-error/30 px-4 py-2.5">
+    <span id="error-text" class="font-mono text-mono-sm text-light-error dark:text-dark-error"></span>
+  </div>
+
+  <section class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
+    <article class="rounded bg-light-surface-container-low dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant p-4">
+      <span class="font-label text-label-sm uppercase text-light-on-surface-variant dark:text-dark-on-surface-variant block">MAE</span>
+      <span id="kpi-mae" class="font-headline text-headline-lg tabular-nums text-light-primary dark:text-dark-primary">—</span>
+      <span class="font-mono text-mono-sm text-light-on-surface-variant dark:text-dark-on-surface-variant block">price points / 100</span>
+    </article>
+    <article class="rounded bg-light-surface-container-low dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant p-4">
+      <span class="font-label text-label-sm uppercase text-light-on-surface-variant dark:text-dark-on-surface-variant block">RMSE</span>
+      <span id="kpi-rmse" class="font-headline text-headline-lg tabular-nums text-light-on-surface dark:text-dark-on-surface">—</span>
+      <span class="font-mono text-mono-sm text-light-on-surface-variant dark:text-dark-on-surface-variant block">out of sample</span>
+    </article>
+    <article class="rounded bg-light-surface-container-low dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant p-4">
+      <span class="font-label text-label-sm uppercase text-light-on-surface-variant dark:text-dark-on-surface-variant block">90% PI Coverage</span>
+      <span id="kpi-cov" class="font-headline text-headline-lg tabular-nums text-emerald-accent">—</span>
+      <span class="font-mono text-mono-sm text-light-on-surface-variant dark:text-dark-on-surface-variant block">nominal 90%</span>
+    </article>
+    <article class="rounded bg-light-surface-container-low dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant p-4">
+      <span class="font-label text-label-sm uppercase text-light-on-surface-variant dark:text-dark-on-surface-variant block">Avg Interval Width</span>
+      <span id="kpi-width" class="font-headline text-headline-lg tabular-nums text-dark-secondary">—</span>
+      <span class="font-mono text-mono-sm text-light-on-surface-variant dark:text-dark-on-surface-variant block">90% band, pts</span>
+    </article>
+    <article class="rounded bg-light-surface-container-low dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant p-4">
+      <span class="font-label text-label-sm uppercase text-light-on-surface-variant dark:text-dark-on-surface-variant block">Instruments Valued</span>
+      <span id="kpi-book" class="font-headline text-headline-lg tabular-nums text-light-on-surface dark:text-dark-on-surface">—</span>
+      <span id="kpi-feeds" class="font-mono text-mono-sm text-light-on-surface-variant dark:text-dark-on-surface-variant block">—</span>
+    </article>
+  </section>
+
+  <div class="grid grid-cols-1 lg:grid-cols-3 gap-6 items-start">
+    <section class="lg:col-span-2 rounded bg-light-surface-container-low dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant overflow-hidden">
+      <div class="px-5 py-3.5 border-b border-light-outline-variant dark:border-dark-outline-variant">
+        <h2 class="font-headline text-headline-md text-light-on-surface dark:text-dark-on-surface">Accuracy &amp; Coverage by Rating Segment</h2>
+      </div>
+      <div class="w-full overflow-x-auto">
+        <table class="w-full text-left border-collapse">
+          <thead class="bg-light-surface-container dark:bg-dark-surface-container border-b border-light-outline-variant dark:border-dark-outline-variant">
+            <tr>
+              <th class="px-4 py-2 font-label text-label-sm uppercase text-light-on-surface-variant dark:text-dark-on-surface-variant">Segment</th>
+              <th class="px-4 py-2 font-label text-label-sm uppercase text-light-on-surface-variant dark:text-dark-on-surface-variant text-right">n</th>
+              <th class="px-4 py-2 font-label text-label-sm uppercase text-light-on-surface-variant dark:text-dark-on-surface-variant text-right">MAE</th>
+              <th class="px-4 py-2 font-label text-label-sm uppercase text-light-on-surface-variant dark:text-dark-on-surface-variant text-right">RMSE</th>
+              <th class="px-4 py-2 font-label text-label-sm uppercase text-light-on-surface-variant dark:text-dark-on-surface-variant text-right">90% Cover</th>
+              <th class="px-4 py-2 font-label text-label-sm uppercase text-light-on-surface-variant dark:text-dark-on-surface-variant text-right">Width</th>
+            </tr>
+          </thead>
+          <tbody id="bucket-body" class="divide-y divide-light-outline-variant dark:divide-dark-outline-variant">
+            <tr><td class="px-4 py-3 font-body text-body-sm text-light-on-surface-variant" colspan="6">Loading…</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="rounded bg-light-surface-container-low dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant overflow-hidden">
+      <div class="px-5 py-3.5 border-b border-light-outline-variant dark:border-dark-outline-variant">
+        <h2 class="font-headline text-headline-md text-light-on-surface dark:text-dark-on-surface">Interval Calibration</h2>
+      </div>
+      <div class="w-full overflow-x-auto">
+        <table class="w-full text-left border-collapse">
+          <thead class="bg-light-surface-container dark:bg-dark-surface-container border-b border-light-outline-variant dark:border-dark-outline-variant">
+            <tr>
+              <th class="px-4 py-2 font-label text-label-sm uppercase text-light-on-surface-variant dark:text-dark-on-surface-variant">Nominal</th>
+              <th class="px-4 py-2 font-label text-label-sm uppercase text-light-on-surface-variant dark:text-dark-on-surface-variant text-right">Empirical</th>
+              <th class="px-4 py-2 font-label text-label-sm uppercase text-light-on-surface-variant dark:text-dark-on-surface-variant text-right">Width</th>
+            </tr>
+          </thead>
+          <tbody id="cal-body" class="divide-y divide-light-outline-variant dark:divide-dark-outline-variant">
+            <tr><td class="px-4 py-3 font-body text-body-sm text-light-on-surface-variant" colspan="3">Loading…</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p class="px-4 py-3 font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant border-t border-light-outline-variant dark:border-dark-outline-variant">
+        Prediction intervals, not confidence intervals: each bound covers a future observed price, and coverage is measured on held-out instruments.
+      </p>
+    </section>
+  </div>
+
+  <section class="rounded bg-light-surface-container-low dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant overflow-hidden">
+    <div class="px-5 py-3.5 border-b border-light-outline-variant dark:border-dark-outline-variant flex items-center justify-between">
+      <h2 class="font-headline text-headline-md text-light-on-surface dark:text-dark-on-surface">Book — Valuations with 90% Intervals</h2>
+      <span id="book-note" class="font-mono text-mono-sm text-light-on-surface-variant dark:text-dark-on-surface-variant"></span>
+    </div>
+    <div class="w-full overflow-x-auto">
+      <table class="w-full text-left border-collapse">
+        <thead class="bg-light-surface-container dark:bg-dark-surface-container border-b border-light-outline-variant dark:border-dark-outline-variant">
+          <tr>
+            <th class="px-4 py-2 font-label text-label-sm uppercase text-light-on-surface-variant dark:text-dark-on-surface-variant">Instrument</th>
+            <th class="px-4 py-2 font-label text-label-sm uppercase text-light-on-surface-variant dark:text-dark-on-surface-variant">Rating</th>
+            <th class="px-4 py-2 font-label text-label-sm uppercase text-light-on-surface-variant dark:text-dark-on-surface-variant">Sector</th>
+            <th class="px-4 py-2 font-label text-label-sm uppercase text-light-on-surface-variant dark:text-dark-on-surface-variant text-right">Tenor</th>
+            <th class="px-4 py-2 font-label text-label-sm uppercase text-light-on-surface-variant dark:text-dark-on-surface-variant text-right">Spread</th>
+            <th class="px-4 py-2 font-label text-label-sm uppercase text-light-on-surface-variant dark:text-dark-on-surface-variant text-right">Fair (Clean)</th>
+            <th class="px-4 py-2 font-label text-label-sm uppercase text-light-on-surface-variant dark:text-dark-on-surface-variant text-right">90% PI</th>
+            <th class="px-4 py-2 font-label text-label-sm uppercase text-light-on-surface-variant dark:text-dark-on-surface-variant text-right">Error</th>
+          </tr>
+        </thead>
+        <tbody id="book-body" class="divide-y divide-light-outline-variant dark:divide-dark-outline-variant">
+          <tr><td class="px-4 py-3 font-body text-body-sm text-light-on-surface-variant" colspan="8">Loading…</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+</main>
+
+<script src="assets/api.js"></script>
+<script src="assets/nav.js"></script>
+<script>
+(async function () {
+  const fail = (e) => {
+    document.getElementById('error-banner').classList.remove('hidden');
+    document.getElementById('error-text').textContent = 'API error: ' + e.message;
+  };
+  try {
+    const s = await apiGet('/api/summary');
+    document.getElementById('asof').textContent = s.as_of;
+    document.getElementById('kpi-mae').textContent = fmt(s.accuracy.mae, 3) + ' pts';
+    document.getElementById('kpi-rmse').textContent = fmt(s.accuracy.rmse, 3) + ' pts';
+    document.getElementById('kpi-cov').textContent = pct(s.intervals['0.90'].coverage);
+    document.getElementById('kpi-width').textContent = fmt(s.intervals['0.90'].mean_width, 2) + ' pts';
+    document.getElementById('kpi-book').textContent = s.n_book;
+    document.getElementById('kpi-feeds').textContent = s.n_govt + ' govt · ' + s.n_corp + ' corp quotes';
+    document.getElementById('book-note').textContent = 'curve: ' + s.curve_source + ' · ' + s.calibration_size + ' calibration points';
+
+    document.getElementById('bucket-body').innerHTML = s.by_rating.map(r => `
+      <tr class="hover:bg-light-surface-container dark:hover:bg-dark-surface-container">
+        <td class="px-4 py-2.5 font-body text-body-md text-light-on-surface dark:text-dark-on-surface">${r.rating}</td>
+        <td class="px-4 py-2.5 font-mono text-mono-md tabular-nums text-right">${r.n}</td>
+        <td class="px-4 py-2.5 font-mono text-mono-md tabular-nums text-right">${fmt(r.mae, 3)}</td>
+        <td class="px-4 py-2.5 font-mono text-mono-md tabular-nums text-right">${fmt(r.rmse, 3)}</td>
+        <td class="px-4 py-2.5 font-mono text-mono-md tabular-nums text-right ${r.coverage >= 0.85 && r.coverage <= 0.95 ? 'text-emerald-accent' : 'text-dark-secondary'}">${pct(r.coverage)}</td>
+        <td class="px-4 py-2.5 font-mono text-mono-md tabular-nums text-right">${fmt(r.mean_width, 2)}</td>
+      </tr>`).join('');
+
+    document.getElementById('cal-body').innerHTML = Object.entries(s.intervals).map(([lvl, v]) => `
+      <tr>
+        <td class="px-4 py-2.5 font-mono text-mono-md tabular-nums">${(Number(lvl) * 100).toFixed(0)}%</td>
+        <td class="px-4 py-2.5 font-mono text-mono-md tabular-nums text-right text-emerald-accent">${pct(v.coverage)}</td>
+        <td class="px-4 py-2.5 font-mono text-mono-md tabular-nums text-right">${fmt(v.mean_width, 2)}</td>
+      </tr>`).join('');
+
+    const b = await apiGet('/api/book');
+    document.getElementById('book-body').innerHTML = b.rows.slice(0, 15).map(r => `
+      <tr class="hover:bg-light-surface-container dark:hover:bg-dark-surface-container">
+        <td class="px-4 py-2 font-mono text-mono-sm text-light-on-surface dark:text-dark-on-surface">${r.instrument_id}</td>
+        <td class="px-4 py-2 font-mono text-mono-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">${r.rating}</td>
+        <td class="px-4 py-2 font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">${r.sector}</td>
+        <td class="px-4 py-2 font-mono text-mono-sm tabular-nums text-right">${fmt(r.tenor, 1)}y</td>
+        <td class="px-4 py-2 font-mono text-mono-sm tabular-nums text-right">${fmt(r.spread, 0)} bp</td>
+        <td class="px-4 py-2 font-mono text-mono-md tabular-nums text-right text-light-on-surface dark:text-dark-on-surface">${fmt(r.clean, 3)}</td>
+        <td class="px-4 py-2 font-mono text-mono-sm tabular-nums text-right text-dark-secondary">[${fmt(r.lo90, 2)}, ${fmt(r.hi90, 2)}]</td>
+        <td class="px-4 py-2 font-mono text-mono-sm tabular-nums text-right ${Math.abs(r.error) > 0.3 ? 'text-light-error dark:text-dark-error' : ''}">${fmt(r.error, 3)}</td>
+      </tr>`).join('');
+  } catch (e) { fail(e); }
+})();
+</script>
+</body></html>

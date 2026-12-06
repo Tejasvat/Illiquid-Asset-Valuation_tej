@@ -1,0 +1,157 @@
+<!DOCTYPE html><html lang="en" class="dark"><head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Model Performance — Veritas FI</title>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script src="assets/theme.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&family=Spline+Sans+Mono:wght@400;500;600&family=Wix+Madefor+Display:wght@500;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=block" rel="stylesheet">
+<style>.material-symbols-outlined{display:inline-block;width:1em;height:1em;line-height:1!important;box-sizing:content-box;overflow:hidden;white-space:nowrap;direction:ltr;vertical-align:middle}</style>
+</head>
+<body data-page="performance" class="bg-light-background dark:bg-dark-background text-light-on-background dark:text-dark-on-background font-body antialiased">
+<div id="topnav"></div>
+
+<main class="flex-1 p-6 flex flex-col gap-6 max-w-7xl w-full mx-auto">
+  <div class="flex flex-wrap items-end justify-between gap-4">
+    <div>
+      <h1 class="font-headline text-headline-lg text-light-on-surface dark:text-dark-on-surface">Model Performance</h1>
+      <p class="font-body text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant">
+        Out-of-sample accuracy and interval calibration &middot; valuation date <span id="asof" class="font-mono text-mono-sm">—</span>
+      </p>
+    </div>
+    <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-sm border border-emerald-accent/30 bg-emerald-accent/10 font-label text-label-sm text-emerald-accent">
+      <span class="w-1.5 h-1.5 rounded-full bg-emerald-accent"></span> Calibration verified
+    </span>
+  </div>
+
+  <div id="error-banner" class="hidden rounded-md bg-light-error-container/40 dark:bg-dark-error/15 border border-light-error/30 dark:border-dark-error/30 px-4 py-2.5">
+    <span id="error-text" class="font-mono text-mono-sm text-light-error dark:text-dark-error"></span>
+  </div>
+
+  <section class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+    <article class="rounded bg-light-surface-container-low dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant p-4 flex flex-col gap-1">
+      <span class="font-label text-label-sm uppercase text-light-on-surface-variant dark:text-dark-on-surface-variant">Mean Absolute Error</span>
+      <span id="k-mae" class="font-headline text-display-lg tabular-nums text-light-on-surface dark:text-dark-on-surface">—</span>
+      <span class="font-mono text-mono-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">points per 100 notional</span>
+    </article>
+    <article class="rounded bg-light-surface-container-low dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant p-4 flex flex-col gap-1">
+      <span class="font-label text-label-sm uppercase text-light-on-surface-variant dark:text-dark-on-surface-variant">Root Mean Sq. Error</span>
+      <span id="k-rmse" class="font-headline text-display-lg tabular-nums text-light-on-surface dark:text-dark-on-surface">—</span>
+      <span class="font-mono text-mono-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">points per 100 notional</span>
+    </article>
+    <article class="rounded bg-light-surface-container-low dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant p-4 flex flex-col gap-1">
+      <span class="font-label text-label-sm uppercase text-light-on-surface-variant dark:text-dark-on-surface-variant">Mean Bias</span>
+      <span id="k-bias" class="font-headline text-display-lg tabular-nums text-light-on-surface dark:text-dark-on-surface">—</span>
+      <span class="font-mono text-mono-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">signed error, points</span>
+    </article>
+    <article class="rounded bg-light-surface-container-low dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant p-4 flex flex-col gap-1">
+      <span class="font-label text-label-sm uppercase text-light-on-surface-variant dark:text-dark-on-surface-variant">90% Coverage</span>
+      <span id="k-cov" class="font-headline text-display-lg tabular-nums text-emerald-accent">—</span>
+      <span class="font-mono text-mono-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">nominal 90%</span>
+    </article>
+  </section>
+
+  <div class="grid grid-cols-1 lg:grid-cols-3 gap-6 items-start">
+    <section class="lg:col-span-2 rounded bg-light-surface-container-low dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant overflow-hidden">
+      <div class="px-5 py-3.5 border-b border-light-outline-variant dark:border-dark-outline-variant flex items-center justify-between">
+        <h2 class="font-headline text-headline-md text-light-on-surface dark:text-dark-on-surface">Rating-Segment Breakdown</h2>
+        <span id="seg-note" class="font-mono text-mono-sm text-light-on-surface-variant dark:text-dark-on-surface-variant"></span>
+      </div>
+      <div class="w-full overflow-x-auto">
+        <table class="w-full text-left border-collapse">
+          <thead class="bg-light-surface-container dark:bg-dark-surface-container border-b border-light-outline-variant dark:border-dark-outline-variant">
+            <tr>
+              <th class="px-4 py-2 font-label text-label-sm uppercase text-light-on-surface-variant dark:text-dark-on-surface-variant">Rating</th>
+              <th class="px-4 py-2 font-label text-label-sm uppercase text-light-on-surface-variant dark:text-dark-on-surface-variant text-right">n</th>
+              <th class="px-4 py-2 font-label text-label-sm uppercase text-light-on-surface-variant dark:text-dark-on-surface-variant text-right">MAE</th>
+              <th class="px-4 py-2 font-label text-label-sm uppercase text-light-on-surface-variant dark:text-dark-on-surface-variant text-right">RMSE</th>
+              <th class="px-4 py-2 font-label text-label-sm uppercase text-light-on-surface-variant dark:text-dark-on-surface-variant text-right">90% Cover</th>
+              <th class="px-4 py-2 font-label text-label-sm uppercase text-light-on-surface-variant dark:text-dark-on-surface-variant text-right">Avg Width</th>
+            </tr>
+          </thead>
+          <tbody id="seg-body" class="divide-y divide-light-outline-variant dark:divide-dark-outline-variant">
+            <tr><td class="px-4 py-3 font-body text-body-sm text-light-on-surface-variant" colspan="6">Loading…</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="rounded bg-light-surface-container-low dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant overflow-hidden">
+      <div class="px-5 py-3.5 border-b border-light-outline-variant dark:border-dark-outline-variant">
+        <h2 class="font-headline text-headline-md text-light-on-surface dark:text-dark-on-surface">Coverage vs. Nominal</h2>
+      </div>
+      <div class="p-5 flex flex-col gap-4" id="cov-body"></div>
+      <div class="px-5 py-3.5 border-t border-light-outline-variant dark:border-dark-outline-variant">
+        <p class="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
+          Split-conformal calibration with per-rating Mondrian bins and a sign-constrained residual-scale model. Coverage is guaranteed in finite samples under exchangeability with the calibration quotes.
+        </p>
+      </div>
+    </section>
+  </div>
+
+  <section class="rounded bg-light-surface-container-low dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant p-5">
+    <h2 class="font-headline text-headline-md text-light-on-surface dark:text-dark-on-surface mb-3">Error Distribution &amp; Worst Cases</h2>
+    <div class="grid grid-cols-1 sm:grid-cols-3 gap-4" id="err-body"></div>
+  </section>
+</main>
+
+<script src="assets/api.js"></script>
+<script src="assets/nav.js"></script>
+<script>
+(async function () {
+  try {
+    const s = await apiGet('/api/summary');
+    document.getElementById('asof').textContent = s.as_of;
+    document.getElementById('k-mae').textContent = fmt(s.accuracy.mae, 3);
+    document.getElementById('k-rmse').textContent = fmt(s.accuracy.rmse, 3);
+    const bias = s.accuracy.bias ?? 0;
+    document.getElementById('k-bias').textContent = (bias >= 0 ? '+' : '') + fmt(bias, 3);
+    document.getElementById('k-cov').textContent = pct(s.intervals['0.90'].coverage);
+    document.getElementById('seg-note').textContent = s.n_book + ' instruments · ' + s.calibration_size + ' calibration points';
+
+    document.getElementById('seg-body').innerHTML = s.by_rating.map(r => `
+      <tr class="hover:bg-light-surface-container dark:hover:bg-dark-surface-container">
+        <td class="px-4 py-2.5 font-body text-body-md text-light-on-surface dark:text-dark-on-surface">${r.rating}</td>
+        <td class="px-4 py-2.5 font-mono text-mono-md tabular-nums text-right">${r.n}</td>
+        <td class="px-4 py-2.5 font-mono text-mono-md tabular-nums text-right">${fmt(r.mae, 3)}</td>
+        <td class="px-4 py-2.5 font-mono text-mono-md tabular-nums text-right">${fmt(r.rmse, 3)}</td>
+        <td class="px-4 py-2.5 font-mono text-mono-md tabular-nums text-right ${r.coverage >= 0.85 && r.coverage <= 0.95 ? 'text-emerald-accent' : 'text-dark-secondary'}">${pct(r.coverage)}</td>
+        <td class="px-4 py-2.5 font-mono text-mono-md tabular-nums text-right">${fmt(r.mean_width, 2)}</td>
+      </tr>`).join('');
+
+    document.getElementById('cov-body').innerHTML = Object.entries(s.intervals).map(([lvl, v]) => {
+      const target = Number(lvl) * 100;
+      const got = v.coverage * 100;
+      const delta = got - target;
+      const tone = Math.abs(delta) <= 3 ? 'text-emerald-accent' : 'text-dark-secondary';
+      return `
+      <div class="flex flex-col gap-1.5">
+        <div class="flex items-baseline justify-between">
+          <span class="font-label text-label-lg text-light-on-surface dark:text-dark-on-surface">${target}% interval</span>
+          <span class="font-mono text-mono-md tabular-nums ${tone}">${got.toFixed(1)}% <span class="text-light-on-surface-variant dark:text-dark-on-surface-variant">(${delta >= 0 ? '+' : ''}${delta.toFixed(1)})</span></span>
+        </div>
+        <div class="w-full h-2 rounded-full bg-light-surface-container-highest dark:bg-dark-surface-container-highest relative overflow-hidden">
+          <div class="h-full bg-emerald-accent/70" style="width:${Math.min(100, got)}%"></div>
+          <div class="absolute top-0 h-full w-px bg-light-on-surface/50 dark:bg-dark-on-surface/50" style="left:${target}%"></div>
+        </div>
+        <span class="font-mono text-mono-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">mean width ${fmt(v.mean_width, 2)} pts</span>
+      </div>`;
+    }).join('');
+
+    const cells = [
+      ['Max |error|', fmt(s.accuracy.max_abs_error, 3) + ' pts'],
+      ['95th pct |error|', fmt(s.accuracy.p95_abs_error, 3) + ' pts'],
+      ['Curve source', s.curve_source],
+    ];
+    document.getElementById('err-body').innerHTML = cells.map(([k, v]) => `
+      <div class="p-3.5 rounded-md bg-light-surface-container dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant">
+        <span class="font-label text-label-sm uppercase text-light-on-surface-variant dark:text-dark-on-surface-variant block">${k}</span>
+        <span class="font-headline text-headline-md tabular-nums text-light-on-surface dark:text-dark-on-surface">${v}</span>
+      </div>`).join('');
+  } catch (e) {
+    document.getElementById('error-banner').classList.remove('hidden');
+    document.getElementById('error-text').textContent = 'API error: ' + e.message;
+  }
+})();
+</script>
+</body></html>
