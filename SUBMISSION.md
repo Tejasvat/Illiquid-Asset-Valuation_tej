@@ -3,7 +3,7 @@
 **Candidate Name:** [FULL NAME]
 **Institution & Roll Identifier:** [COLLEGE NAME | ROLL NUMBER]
 **GitHub Repository Link:** [REPO URL]
-**Target Commit Hash:** [SHA]
+**Target Commit Hash:** f75c34f21ab708045afb425b9fcb4f6e335ad309
 
 ## 1. Problem Definition
 
