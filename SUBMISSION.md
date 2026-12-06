@@ -1,8 +1,8 @@
 # Problem 2 — Illiquid Asset Valuation & Uncertainty Calibration
 
-**Candidate Name:** [FULL NAME]
-**Institution & Roll Identifier:** [COLLEGE NAME | ROLL NUMBER]
-**GitHub Repository Link:** [REPO URL]
+**Candidate Name:** Tejasvat R
+**Institution & Roll Identifier:** Vellore Institute of Technology | 23BPS1148
+**GitHub Repository Link:** https://github.com/Tejasvat/Illiquid-Asset-Valuation_tej
 **Target Commit Hash:** f75c34f21ab708045afb425b9fcb4f6e335ad309
 
 ## 1. Problem Definition
